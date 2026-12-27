@@ -14,6 +14,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"pocketd/internal/proto"
 	"pocketd/internal/timeline"
@@ -828,10 +830,15 @@ func pastedImages(blocks []block) []timeline.Event {
 }
 
 // Command says whether text is a slash command, which newer Claude writes as typed; a prompt may start with a path instead.
+// A slash followed by whitespace, ordinary or not, is a prompt, not a command.
 func Command(text string) bool {
 	rest, ok := strings.CutPrefix(strings.TrimSpace(text), "/")
+	first, _ := utf8.DecodeRuneInString(rest)
+	if !ok || unicode.IsSpace(first) {
+		return false
+	}
 	words := strings.Fields(rest)
-	return ok && len(words) > 0 && !strings.ContainsAny(words[0], "/.")
+	return len(words) > 0 && !strings.ContainsAny(words[0], "/.")
 }
 
 func blocks(raw json.RawMessage) []block {
